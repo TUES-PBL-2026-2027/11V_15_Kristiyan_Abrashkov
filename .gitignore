@@ -61,6 +61,9 @@ logs/
 hs_err_pid*
 replay_pid*
 
+# ===== Local-only notes (never pushed) =====
+.local/
+
 # ===== OS files =====
 .DS_Store
 Thumbs.db
