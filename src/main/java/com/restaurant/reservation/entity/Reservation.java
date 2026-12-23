@@ -89,6 +89,13 @@ public class Reservation {
         updatedAt = Instant.now();
     }
 
+    /**
+     * Updates the reservation status; transition validity is enforced by {@code ReservationState} implementations.
+     */
+    public void changeStatus(ReservationStatus newStatus) {
+        this.status = Objects.requireNonNull(newStatus, "newStatus must not be null");
+    }
+
     public Long getId() {
         return id;
     }
