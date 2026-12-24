@@ -37,9 +37,29 @@ public class RestaurantTable {
 
     /** Creates a new table that is active and accepts reservations immediately. */
     public RestaurantTable(String tableName, Integer capacity) {
-        this.tableName = Objects.requireNonNull(tableName, "tableName must not be null");
-        this.capacity = Objects.requireNonNull(capacity, "capacity must not be null");
-        this.active = true;
+        this(tableName, capacity, true);
+    }
+
+    public RestaurantTable(String tableName, Integer capacity, boolean active) {
+        applyDetails(tableName, capacity, active);
+    }
+
+    public void updateDetails(String tableName, Integer capacity, boolean active) {
+        applyDetails(tableName, capacity, active);
+    }
+
+    private void applyDetails(String tableName, Integer capacity, boolean active) {
+        Objects.requireNonNull(tableName, "tableName must not be null");
+        Objects.requireNonNull(capacity, "capacity must not be null");
+        if (tableName.isBlank()) {
+            throw new IllegalArgumentException("tableName must not be blank");
+        }
+        if (capacity <= 0) {
+            throw new IllegalArgumentException("capacity must be greater than zero");
+        }
+        this.tableName = tableName;
+        this.capacity = capacity;
+        this.active = active;
     }
 
     @PrePersist
