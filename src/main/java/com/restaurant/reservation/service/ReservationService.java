@@ -85,6 +85,18 @@ public class ReservationService {
     }
 
     @Transactional(readOnly = true)
+    public Reservation getReservationById(Long reservationId,
+                                          Long requesterUserId,
+                                          UserRole requesterRole) {
+        Objects.requireNonNull(requesterUserId, "requesterUserId must not be null");
+        Objects.requireNonNull(requesterRole, "requesterRole must not be null");
+
+        Reservation reservation = findReservationOrThrow(reservationId);
+        verifyReservationAccess(reservation, requesterUserId, requesterRole);
+        return reservation;
+    }
+
+    @Transactional(readOnly = true)
     public List<Reservation> getUserReservations(Long userId) {
         Objects.requireNonNull(userId, "userId must not be null");
         return initializeAllAssociations(reservationRepository.findByUserIdOrderByStartTimeDesc(userId));
