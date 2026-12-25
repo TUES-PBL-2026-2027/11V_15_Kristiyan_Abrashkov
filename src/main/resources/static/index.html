@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Book a table and manage restaurant reservations.">
+    <title>Bistro Reserve — Restaurant Reservations</title>
+    <!-- An empty inline icon prevents an extra unauthenticated favicon request. -->
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar__inner">
+        <div class="brand">
+            <span class="brand__mark" aria-hidden="true">B</span>
+            <div>
+                <span class="brand__name">Bistro Reserve</span>
+                <span class="brand__tagline">Restaurant reservations</span>
+            </div>
+        </div>
+
+        <div id="user-panel" class="user-panel" hidden>
+            <span id="user-name" class="user-panel__name"></span>
+            <span id="user-role" class="role-badge"></span>
+            <button type="button" class="btn btn--ghost btn--small" data-action="logout">Log out</button>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+
+    <!-- ============================== AUTH VIEW ============================== -->
+    <section id="auth-view" class="view" hidden>
+        <div class="hero">
+            <h1>Reserve your table in seconds</h1>
+            <p>Sign in to book a table, follow your reservations, or manage the restaurant.</p>
+        </div>
+
+        <div class="auth-grid">
+            <article class="card">
+                <h2 class="card__title">Sign in</h2>
+                <form id="login-form" class="form" novalidate>
+                    <label class="field">
+                        <span class="field__label">Email</span>
+                        <input type="email" name="email" autocomplete="username">
+                        <span class="field__error" data-error-for="email"></span>
+                    </label>
+                    <label class="field">
+                        <span class="field__label">Password</span>
+                        <input type="password" name="password" autocomplete="current-password">
+                        <span class="field__error" data-error-for="password"></span>
+                    </label>
+                    <button type="submit" class="btn btn--primary btn--block">Sign in</button>
+                </form>
+            </article>
+
+            <article class="card">
+                <h2 class="card__title">Create a client account</h2>
+                <form id="register-form" class="form" novalidate>
+                    <label class="field">
+                        <span class="field__label">Full name</span>
+                        <input type="text" name="fullName" autocomplete="name">
+                        <span class="field__error" data-error-for="fullName"></span>
+                    </label>
+                    <label class="field">
+                        <span class="field__label">Email</span>
+                        <input type="email" name="email" autocomplete="email">
+                        <span class="field__error" data-error-for="email"></span>
+                    </label>
+                    <label class="field">
+                        <span class="field__label">Password</span>
+                        <input type="password" name="password" autocomplete="new-password">
+                        <span class="field__error" data-error-for="password"></span>
+                    </label>
+                    <button type="submit" class="btn btn--secondary btn--block">Create account</button>
+                </form>
+            </article>
+        </div>
+    </section>
+
+    <!-- ============================= CLIENT VIEW ============================= -->
+    <section id="client-view" class="view" hidden>
+        <nav class="tabs" role="tablist">
+            <button type="button" class="tab is-active" data-action="switch-tab" data-tab-target="client-book-panel">
+                Book a table
+            </button>
+            <button type="button" class="tab" data-action="switch-tab" data-tab-target="client-reservations-panel">
+                My reservations
+            </button>
+        </nav>
+
+        <div id="client-book-panel" class="tab-panel">
+            <article class="card">
+                <h2 class="card__title">Find an available table</h2>
+                <form id="search-form" class="form form--inline" novalidate>
+                    <label class="field">
+                        <span class="field__label">Start time</span>
+                        <input type="datetime-local" name="startTime">
+                    </label>
+                    <label class="field">
+                        <span class="field__label">End time</span>
+                        <input type="datetime-local" name="endTime">
+                    </label>
+                    <label class="field field--narrow">
+                        <span class="field__label">Guests</span>
+                        <input type="number" name="guestCount" value="2">
+                    </label>
+                    <button type="submit" class="btn btn--primary">Search</button>
+                </form>
+            </article>
+
+            <article id="available-section" class="card" hidden>
+                <div class="card__header">
+                    <h2 class="card__title">Available tables</h2>
+                    <span id="search-summary" class="muted"></span>
+                </div>
+                <label class="field">
+                    <span class="field__label">Comment (optional)</span>
+                    <textarea id="reservation-comment" name="comment" rows="2"
+                              placeholder="Allergies, special occasion, seating preference..."></textarea>
+                    <span class="field__error" data-error-for="comment"></span>
+                </label>
+                <div id="available-tables" class="table-grid"></div>
+            </article>
+        </div>
+
+        <div id="client-reservations-panel" class="tab-panel" hidden>
+            <article class="card">
+                <div class="card__header">
+                    <h2 class="card__title">My reservations</h2>
+                    <button type="button" class="btn btn--ghost btn--small" data-action="refresh-my-reservations">
+                        Refresh
+                    </button>
+                </div>
+                <div id="my-reservations" class="reservation-list"></div>
+            </article>
+        </div>
+    </section>
+
+    <!-- ============================== ADMIN VIEW ============================= -->
+    <section id="admin-view" class="view" hidden>
+        <nav class="tabs" role="tablist">
+            <button type="button" class="tab is-active" data-action="switch-tab" data-tab-target="admin-reservations-panel">
+                Reservations
+            </button>
+            <button type="button" class="tab" data-action="switch-tab" data-tab-target="admin-tables-panel">
+                Tables
+            </button>
+        </nav>
+
+        <div id="admin-reservations-panel" class="tab-panel">
+            <article class="card">
+                <div class="card__header">
+                    <h2 class="card__title">All reservations</h2>
+                    <button type="button" class="btn btn--ghost btn--small" data-action="refresh-admin-reservations">
+                        Refresh
+                    </button>
+                </div>
+                <div class="filter-bar" role="group" aria-label="Filter by status">
+                    <button type="button" class="chip is-active" data-action="filter-status" data-status="ALL">All</button>
+                    <button type="button" class="chip" data-action="filter-status" data-status="PENDING">Pending</button>
+                    <button type="button" class="chip" data-action="filter-status" data-status="CONFIRMED">Confirmed</button>
+                    <button type="button" class="chip" data-action="filter-status" data-status="REJECTED">Rejected</button>
+                    <button type="button" class="chip" data-action="filter-status" data-status="CANCELLED">Cancelled</button>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Guest</th>
+                            <th>Table</th>
+                            <th>When</th>
+                            <th>Guests</th>
+                            <th>Comment</th>
+                            <th>Status</th>
+                            <th class="data-table__actions">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody id="admin-reservations"></tbody>
+                    </table>
+                </div>
+            </article>
+        </div>
+
+        <div id="admin-tables-panel" class="tab-panel" hidden>
+            <article class="card">
+                <h2 class="card__title">Add a table</h2>
+                <form id="create-table-form" class="form form--inline" novalidate>
+                    <label class="field">
+                        <span class="field__label">Table name</span>
+                        <input type="text" name="tableName" placeholder="e.g. Terrace 4">
+                        <span class="field__error" data-error-for="tableName"></span>
+                    </label>
+                    <label class="field field--narrow">
+                        <span class="field__label">Capacity</span>
+                        <input type="number" name="capacity">
+                        <span class="field__error" data-error-for="capacity"></span>
+                    </label>
+                    <label class="checkbox">
+                        <input type="checkbox" name="active" checked>
+                        <span>Active</span>
+                    </label>
+                    <button type="submit" class="btn btn--primary">Add table</button>
+                </form>
+            </article>
+
+            <article class="card">
+                <div class="card__header">
+                    <h2 class="card__title">All tables</h2>
+                    <button type="button" class="btn btn--ghost btn--small" data-action="refresh-tables">Refresh</button>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>Capacity</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th class="data-table__actions">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody id="admin-tables"></tbody>
+                    </table>
+                </div>
+            </article>
+        </div>
+    </section>
+</main>
+
+<!-- ============================== DIALOGS ============================== -->
+<dialog id="notifications-dialog" class="dialog">
+    <div class="dialog__header">
+        <h2 id="notifications-title" class="card__title">Notifications</h2>
+        <button type="button" class="icon-btn" data-action="close-dialog" aria-label="Close">&times;</button>
+    </div>
+    <ul id="notifications-list" class="notification-list"></ul>
+</dialog>
+
+<dialog id="edit-table-dialog" class="dialog">
+    <div class="dialog__header">
+        <h2 class="card__title">Edit table</h2>
+        <button type="button" class="icon-btn" data-action="close-dialog" aria-label="Close">&times;</button>
+    </div>
+    <form id="edit-table-form" class="form" novalidate>
+        <input type="hidden" name="id">
+        <label class="field">
+            <span class="field__label">Table name</span>
+            <input type="text" name="tableName">
+            <span class="field__error" data-error-for="tableName"></span>
+        </label>
+        <label class="field">
+            <span class="field__label">Capacity</span>
+            <input type="number" name="capacity">
+            <span class="field__error" data-error-for="capacity"></span>
+        </label>
+        <label class="checkbox">
+            <input type="checkbox" name="active">
+            <span>Active (accepts new reservations)</span>
+        </label>
+        <div class="dialog__actions">
+            <button type="button" class="btn btn--ghost" data-action="close-dialog">Cancel</button>
+            <button type="submit" class="btn btn--primary">Save changes</button>
+        </div>
+    </form>
+</dialog>
+
+<div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
