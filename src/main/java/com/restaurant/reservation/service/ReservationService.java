@@ -76,7 +76,7 @@ public class ReservationService {
 
         String normalizedComment = normalizeComment(comment);
         Reservation reservation = new Reservation(user, table, startTime, endTime, guestCount, normalizedComment);
-        return reservationRepository.save(reservation);
+        return initializeAssociations(reservationRepository.save(reservation));
     }
 
     @Transactional(readOnly = true)
@@ -87,18 +87,18 @@ public class ReservationService {
     @Transactional(readOnly = true)
     public List<Reservation> getUserReservations(Long userId) {
         Objects.requireNonNull(userId, "userId must not be null");
-        return reservationRepository.findByUserIdOrderByStartTimeDesc(userId);
+        return initializeAllAssociations(reservationRepository.findByUserIdOrderByStartTimeDesc(userId));
     }
 
     @Transactional(readOnly = true)
     public List<Reservation> getAllReservations() {
-        return reservationRepository.findAllByOrderByStartTimeDesc();
+        return initializeAllAssociations(reservationRepository.findAllByOrderByStartTimeDesc());
     }
 
     @Transactional(readOnly = true)
     public List<Reservation> getReservationsByStatus(ReservationStatus status) {
         Objects.requireNonNull(status, "status must not be null");
-        return reservationRepository.findByStatusOrderByStartTimeAsc(status);
+        return initializeAllAssociations(reservationRepository.findByStatusOrderByStartTimeAsc(status));
     }
 
     @Transactional(readOnly = true)
@@ -110,7 +110,10 @@ public class ReservationService {
 
         Reservation reservation = findReservationOrThrow(reservationId);
         verifyReservationAccess(reservation, requesterUserId, requesterRole);
-        return notificationRepository.findByReservationIdOrderByCreatedAtDesc(reservationId);
+        List<ReservationNotification> notifications =
+                notificationRepository.findByReservationIdOrderByCreatedAtDesc(reservationId);
+        notifications.forEach(notification -> notification.getReservation().getId());
+        return notifications;
     }
 
     @Transactional
@@ -143,7 +146,7 @@ public class ReservationService {
         transitionAction.accept(currentState, reservation);
         ReservationStatus newStatus = reservation.getStatus();
 
-        Reservation savedReservation = reservationRepository.save(reservation);
+        Reservation savedReservation = initializeAssociations(reservationRepository.save(reservation));
         eventPublisher.publishEvent(new ReservationStatusChangedEvent(
                 savedReservation,
                 previousStatus,
@@ -155,8 +158,24 @@ public class ReservationService {
 
     private Reservation findReservationOrThrow(Long reservationId) {
         Objects.requireNonNull(reservationId, "reservationId must not be null");
-        return reservationRepository.findById(reservationId)
+        Reservation reservation = reservationRepository.findByIdWithDetails(reservationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Reservation not found with id: " + reservationId));
+        return initializeAssociations(reservation);
+    }
+
+    /**
+     * Ensures lazy many-to-one associations are initialized within the active transaction
+     * because open-in-view is disabled and controllers map entities to DTOs after transaction exit.
+     */
+    private Reservation initializeAssociations(Reservation reservation) {
+        reservation.getUser().getFullName();
+        reservation.getTable().getTableName();
+        return reservation;
+    }
+
+    private List<Reservation> initializeAllAssociations(List<Reservation> reservations) {
+        reservations.forEach(this::initializeAssociations);
+        return reservations;
     }
 
     private void verifyReservationAccess(Reservation reservation, Long requesterUserId, UserRole requesterRole) {

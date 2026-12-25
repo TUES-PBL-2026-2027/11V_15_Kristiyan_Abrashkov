@@ -8,13 +8,46 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
 
-    List<Reservation> findByUserIdOrderByStartTimeDesc(Long userId);
+    @Query("""
+            SELECT r
+            FROM Reservation r
+            JOIN FETCH r.user
+            JOIN FETCH r.table
+            WHERE r.id = :id
+            """)
+    Optional<Reservation> findByIdWithDetails(@Param("id") Long id);
 
-    List<Reservation> findByStatusOrderByStartTimeAsc(ReservationStatus status);
+    @Query("""
+            SELECT r
+            FROM Reservation r
+            JOIN FETCH r.user
+            JOIN FETCH r.table
+            WHERE r.user.id = :userId
+            ORDER BY r.startTime DESC
+            """)
+    List<Reservation> findByUserIdOrderByStartTimeDesc(@Param("userId") Long userId);
 
+    @Query("""
+            SELECT r
+            FROM Reservation r
+            JOIN FETCH r.user
+            JOIN FETCH r.table
+            WHERE r.status = :status
+            ORDER BY r.startTime ASC
+            """)
+    List<Reservation> findByStatusOrderByStartTimeAsc(@Param("status") ReservationStatus status);
+
+    @Query("""
+            SELECT r
+            FROM Reservation r
+            JOIN FETCH r.user
+            JOIN FETCH r.table
+            ORDER BY r.startTime DESC
+            """)
     List<Reservation> findAllByOrderByStartTimeDesc();
 
     /**
